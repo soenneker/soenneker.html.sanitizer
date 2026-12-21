@@ -6,10 +6,14 @@ namespace Soenneker.Html.Sanitizer;
 
 public sealed class HtmlSanitizer : IHtmlSanitizer
 {
+    private static readonly HtmlSanitizerOptions _defaults = new();
+    private static readonly string[] _excludedTags = ["button", "form", "input", "keygen", "menuitem", "optgroup", "option", "select", "textarea"];
+    private static readonly string[] _excludedAttributes = ["action", "autofocus", "contenteditable", "formaction"];
+
     private readonly Ganss.Xss.HtmlSanitizer _sanitizer = new();
     private readonly int? _maxInputLength;
 
-    public HtmlSanitizer() : this(new HtmlSanitizerOptions()) { }
+    public HtmlSanitizer() : this(_defaults) { }
 
     public HtmlSanitizer(HtmlSanitizerOptions options)
     {
@@ -18,8 +22,8 @@ public sealed class HtmlSanitizer : IHtmlSanitizer
             throw new ArgumentOutOfRangeException(nameof(options), "MaxInputLength must be zero or greater.");
 
         _maxInputLength = options.MaxInputLength;
-        _sanitizer.AllowedTags.ExceptWith(["button", "form", "input", "keygen", "menuitem", "optgroup", "option", "select", "textarea"]);
-        _sanitizer.AllowedAttributes.ExceptWith(["action", "autofocus", "contenteditable", "formaction"]);
+        _sanitizer.AllowedTags.ExceptWith(_excludedTags);
+        _sanitizer.AllowedAttributes.ExceptWith(_excludedAttributes);
         RemoveNames(options.ExcludedTags, _sanitizer.AllowedTags, nameof(options.ExcludedTags));
         RemoveNames(options.ExcludedAttributes, _sanitizer.AllowedAttributes, nameof(options.ExcludedAttributes));
     }
@@ -30,7 +34,7 @@ public sealed class HtmlSanitizer : IHtmlSanitizer
         if (html.Length > _maxInputLength)
             throw new ArgumentOutOfRangeException(nameof(html), "HTML exceeds the configured maximum input length.");
 
-        return _sanitizer.Sanitize(html);
+        return html.Length == 0 ? string.Empty : _sanitizer.Sanitize(html);
     }
 
     private static void RemoveNames(ImmutableArray<string> names, System.Collections.Generic.ISet<string> allowed, string parameter)

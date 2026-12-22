@@ -1,4 +1,5 @@
 using System;
+using System.Buffers;
 using System.Collections.Immutable;
 using Soenneker.Html.Sanitizer.Abstract;
 
@@ -6,6 +7,10 @@ namespace Soenneker.Html.Sanitizer;
 
 public sealed class HtmlSanitizer : IHtmlSanitizer
 {
+    // Only literal ASCII prose. Markup, entities, control characters and Unicode go through the sanitizer.
+    private static readonly SearchValues<char> _plainText =
+        SearchValues.Create("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,!?-_:;/()[]#+");
+
     private static readonly HtmlSanitizerOptions _defaults = new();
     private static readonly string[] _excludedTags = ["button", "form", "input", "keygen", "menuitem", "optgroup", "option", "select", "textarea"];
     private static readonly string[] _excludedAttributes = ["action", "autofocus", "contenteditable", "formaction"];
@@ -34,7 +39,7 @@ public sealed class HtmlSanitizer : IHtmlSanitizer
         if (html.Length > _maxInputLength)
             throw new ArgumentOutOfRangeException(nameof(html), "HTML exceeds the configured maximum input length.");
 
-        return html.Length == 0 ? string.Empty : _sanitizer.Sanitize(html);
+        return html.AsSpan().ContainsAnyExcept(_plainText) ? _sanitizer.Sanitize(html) : html;
     }
 
     private static void RemoveNames(ImmutableArray<string> names, System.Collections.Generic.ISet<string> allowed, string parameter)

@@ -23,6 +23,10 @@ public sealed class HtmlSanitizerTests : HostedUnitTest
     [Arguments("<p contenteditable='true' autofocus>Text</p><button>Click</button><input>", "<p>Text</p>")]
     [Arguments("<script>example()</script><p onclick='example()'>Text</p>", "<p>Text</p>")]
     [Arguments("", "")]
+    [Arguments("Hello,  world!", "Hello,  world!")]
+    [Arguments("x & y", "x &amp; y")]
+    [Arguments("a\u00a0b", "a&nbsp;b")]
+    [Arguments("a\r\nb", "a\nb")]
     public async Task SanitizesArticleHtml(string html, string expected)
     {
         await Assert.That(_sanitizer.Sanitize(html)).IsEqualTo(expected);

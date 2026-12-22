@@ -46,6 +46,6 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="HtmlSanitizer" Version="11.0.88" />
+        <PackageReference Include="HtmlSanitizer" Version="11.0.103" />
     </ItemGroup>
 </Project>
